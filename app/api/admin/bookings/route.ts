@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { bookingsOn, searchBookings } from "@/lib/db";
+import { bookingsOn, searchBookings, tz, upcomingBookings } from "@/lib/db";
 import { isAdmin } from "@/lib/auth";
-import { isDateString } from "@/lib/time";
+import { isDateString, shopNow } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +10,7 @@ export async function GET(req: NextRequest) {
   const p = req.nextUrl.searchParams;
   const q = (p.get("q") ?? "").trim().slice(0, 80);
   if (q) return NextResponse.json({ bookings: await searchBookings(q) });
+  if (p.get("upcoming")) return NextResponse.json({ bookings: await upcomingBookings(shopNow(tz()).date) });
   const date = p.get("date");
   if (!isDateString(date)) return NextResponse.json({ error: "Bad request" }, { status: 400 });
   return NextResponse.json({ bookings: await bookingsOn(date) });

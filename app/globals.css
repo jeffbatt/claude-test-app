@@ -71,3 +71,7 @@ textarea{min-height:70px;resize:vertical}
 .bar input{max-width:320px}
 .login{max-width:380px;margin:40px auto}
 footer{border-top:1px solid var(--line);padding:18px max(5vw,16px);color:var(--mute);font-size:13px;text-align:center}
+.day .count{margin-top:4px;font-size:12px;font-weight:700;color:var(--red)}
+.day .count.none{color:var(--mute);font-weight:400}
+.day[aria-pressed=true] .count{color:inherit}
+.group{margin:22px 0 8px;font-size:22px;border-bottom:2px solid var(--ink);padding-bottom:4px}

@@ -69,6 +69,15 @@ export async function bookingsOn(date: string): Promise<Booking[]> {
   return r.rows;
 }
 
+export async function upcomingBookings(from: string): Promise<Booking[]> {
+  await ensureSchema();
+  const r = await pool().query(
+    `select ${COLS} from bookings where date >= $1 order by date, start_min limit 500`,
+    [from],
+  );
+  return r.rows;
+}
+
 export async function searchBookings(q: string): Promise<Booking[]> {
   await ensureSchema();
   const like = `%${q.replace(/[%_\\]/g, (c) => "\\" + c)}%`;
