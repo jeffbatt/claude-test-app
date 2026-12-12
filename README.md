@@ -29,6 +29,15 @@ Open http://localhost:3000 to book, and http://localhost:3000/shop for the dashb
 | `SESSION_SECRET` | Long random string used to sign the login cookie |
 | `SHOP_TZ` | The shop's time zone, such as `America/New_York` |
 | `DATABASE_SSL` | Set to `false` for a local database without SSL |
+| `ADMIN_EMAIL` | Email address that can reset the admin password |
+| `RESEND_API_KEY` | Key from resend.com, used to email the reset link |
+| `EMAIL_FROM` | Optional sender, for example `Barbershop <bookings@yourdomain.com>`, once your domain is verified in Resend |
+
+## Forgot password
+
+The login page has a **Forgot password?** link. Typing the `ADMIN_EMAIL` address emails a one-time link (valid for 30 minutes) to set a new password. A password set this way replaces `ADMIN_PASSWORD` and signs out every open session. Until Resend is set up, the owner can still change `ADMIN_PASSWORD` on Render.
+
+Resend's free plan can send from its test address `onboarding@resend.dev` only to the email you signed up to Resend with, so use that same email as `ADMIN_EMAIL`, or verify your own domain in Resend and set `EMAIL_FROM`.
 
 ## Deploy to Render
 

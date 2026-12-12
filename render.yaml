@@ -21,6 +21,12 @@ services:
         sync: false # Render asks you to type this in when you create the Blueprint
       - key: SHOP_TZ
         value: America/New_York
+      # For "Forgot password": the email that may reset the admin password,
+      # and a Resend API key (resend.com) used to send the reset link.
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
 
 databases:
   - name: barbershop-db

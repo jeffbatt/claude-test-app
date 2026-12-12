@@ -48,7 +48,17 @@ async function ensureSchema() {
           status text not null default 'booked' check (status in ('booked','done','cancelled')),
           created_at timestamptz not null default now()
         );
-        create index if not exists bookings_day on bookings (date, barber);`,
+        create index if not exists bookings_day on bookings (date, barber);
+        create table if not exists app_settings (
+          key text primary key,
+          value text not null
+        );
+        create table if not exists reset_tokens (
+          token_hash text primary key,
+          expires_at timestamptz not null,
+          used boolean not null default false,
+          created_at timestamptz not null default now()
+        );`,
       )
       .then(() => undefined)
       .catch((e) => {
@@ -160,4 +170,56 @@ export async function createBooking(input: {
   } finally {
     client.release();
   }
+}
+
+export async function getSetting(key: string): Promise<string | null> {
+  await ensureSchema();
+  const r = await pool().query("select value from app_settings where key = $1", [key]);
+  return r.rows[0]?.value ?? null;
+}
+
+export async function setSettings(values: Record<string, string>) {
+  await ensureSchema();
+  const client = await pool().connect();
+  try {
+    await client.query("begin");
+    for (const [k, v] of Object.entries(values)) {
+      await client.query(
+        "insert into app_settings (key, value) values ($1, $2) on conflict (key) do update set value = excluded.value",
+        [k, v],
+      );
+    }
+    await client.query("commit");
+  } catch (e) {
+    await client.query("rollback").catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
+}
+
+// Returns false when a link was already sent in the last two minutes.
+export async function saveResetToken(tokenHash: string, minutes: number) {
+  await ensureSchema();
+  const recent = await pool().query(
+    "select 1 from reset_tokens where created_at > now() - interval '2 minutes' limit 1",
+  );
+  if (recent.rowCount) return false;
+  await pool().query("delete from reset_tokens where expires_at < now() - interval '1 day'");
+  await pool().query(
+    "insert into reset_tokens (token_hash, expires_at) values ($1, now() + make_interval(mins => $2))",
+    [tokenHash, minutes],
+  );
+  return true;
+}
+
+// Marks the token used and reports whether it was valid. Each link works once.
+export async function consumeResetToken(tokenHash: string) {
+  await ensureSchema();
+  const r = await pool().query(
+    "update reset_tokens set used = true where token_hash = $1 and not used and expires_at > now() returning 1",
+    [tokenHash],
+  );
+  if (r.rowCount) await pool().query("update reset_tokens set used = true where not used");
+  return !!r.rowCount;
 }
