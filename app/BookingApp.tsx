@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BARBERS, DAYS_AHEAD, SERVICES, findBarber, findService } from "@/lib/config";
 import { fmtDate, fmtTime, hoursFor, ymd } from "@/lib/time";
 import DayStrip from "./DayStrip";
@@ -22,6 +22,7 @@ export default function BookingApp() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<Booked | null>(null);
   const [reload, setReload] = useState(0);
+  const skipped = useRef(false);
 
   useEffect(() => {
     setTime(null);
@@ -30,7 +31,15 @@ export default function BookingApp() {
     setSlots(null); setLoadErr("");
     fetch(`/api/availability?date=${date}&service=${service}&barber=${barber}`, { signal: ctl.signal })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((j) => setSlots(j.slots))
+      .then((j: { slots: Slot[] }) => {
+        // Late in the day today may have nothing left: move once to the next open day.
+        if (date === days[0] && !skipped.current && !j.slots.some((s) => s.free)) {
+          skipped.current = true;
+          const next = days.slice(1).find((d) => hoursFor(d));
+          if (next) { setDate(next); return; }
+        }
+        setSlots(j.slots);
+      })
       .catch((e) => { if (e?.name !== "AbortError") setLoadErr("Couldn't load times. Check your connection and try again."); });
     return () => ctl.abort();
   }, [date, service, barber, reload]);

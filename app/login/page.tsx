@@ -26,6 +26,14 @@ export default function Login() {
         <input id="pw" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} autoFocus />
         <button className="go" disabled={busy || !pw}>{busy ? "Checking…" : "Log in"}</button>
         <p className="err" role="alert">{err}</p>
+        <details className="note">
+          <summary>Forgot the password?</summary>
+          <p>
+            The shop owner sets it on the hosting service. On Render: open the barbershop-booking service,
+            go to Environment, and look at or change ADMIN_PASSWORD, then save. The app restarts in a minute
+            or two with the new password.
+          </p>
+        </details>
         <p className="note"><Link href="/">Back to booking</Link></p>
       </form>
     </main>
